@@ -146,7 +146,7 @@
   function vbars(id, title, rows, opt) {
     var host = $(id); if (!host) return;
     opt = opt || {};
-    host.appendChild(h('h3', { class: 'ch-title' }, title));
+    if (title) host.appendChild(h('h3', { class: 'ch-title' }, title));
     if (opt.sub) host.appendChild(h('p', { class: 'ch-sub' }, opt.sub));
     var plot = h('div'); host.appendChild(plot);
     U.responsive(plot, function (W) {
@@ -170,10 +170,21 @@
       plot.appendChild(svg);
     });
   }
-  vbars('abl-a', '(a) Neighborhood', [['Spatial kNN', .580], ['Grid kNN', .580], ['Patch sim.', .580], ['Random', .578], ['MINT', .585, true]], { lo: .56, hi: .59, step: .01, rot: true });
-  vbars('abl-b', '(b) Encoder', [['CONCH', .545], ['UNI', .578], ['UNI+CONCH', .585, true]], { lo: .52, hi: .59, step: .01, rot: true });
-  vbars('abl-c', '(c) Loss weight λ', [['λ = 0', .578], ['λ = 0.5', .581], ['λ = 1.0', .585, true]], { lo: .56, hi: .59, step: .01, rot: true });
-  vbars('abl-d', '(d) Slide token', [['Without', .571], ['With', .585, true]], { lo: .56, hi: .59, step: .01, rot: true });
+  (function () {
+    var host = $('chart-abl'); if (!host) return;
+    var A = {
+      'Neighborhood': [['Spatial kNN', .580], ['Grid kNN', .580], ['Patch sim.', .580], ['Random', .578], ['MINT', .585, true]],
+      'Encoder': [['CONCH', .545], ['UNI', .578], ['UNI+CONCH', .585, true]],
+      'Loss weight λ': [['λ = 0', .578], ['λ = 0.5', .581], ['λ = 1.0', .585, true]],
+      'Slide token': [['Without', .571], ['With', .585, true]]
+    };
+    var ctl = h('div', { class: 'ctl' }); host.appendChild(ctl);
+    var inner = h('div'); host.appendChild(inner);
+    function show(o) { inner.innerHTML = ''; inner.appendChild(h('div', { id: 'abl-in' })); vbars('abl-in', '', A[o], { lo: .54, hi: .59, step: .01, rot: true, h: 250 }); }
+    var box = U.seg(ctl, Object.keys(A), 'Neighborhood', show, 'Ablation');
+    show('Neighborhood');
+    U.autocycle(host, [box], 3600);
+  })();
 
   (function () {
     var host = $('chart-dom'); if (!host) return;
@@ -185,7 +196,7 @@
       inner.innerHTML = '';
       var d = o === 'ARI' ? ARI : NMI;
       var div = h('div', { id: 'dom-' + o }); inner.appendChild(div);
-      vbars('dom-' + o, o + ' with measured domains', METHODS.map(function (m, i) { return [m, d[i][0], m === 'MINT', d[i][1], MCOL[m]]; }), { lo: 0, hi: o === 'ARI' ? .25 : .3, step: .05, rot: true, h: 230, sub: 'Mean ± SE over 32 held-out slides, six domains.' });
+      vbars('dom-' + o, '', METHODS.map(function (m, i) { return [m, d[i][0], m === 'MINT', d[i][1], MCOL[m]]; }), { lo: 0, hi: o === 'ARI' ? .25 : .3, step: .05, rot: true, h: 240 });
     }
     var box = U.seg(ctl, ['ARI', 'NMI'], 'ARI', show, 'Agreement score');
     show('ARI');
@@ -252,28 +263,76 @@
       });
     });
     grid.innerHTML = hd; host.appendChild(grid);
-    grid.querySelectorAll('.c').forEach(function (c) { U.tip(c, function () { return c.dataset.t; }); });
+    grid.querySelectorAll('.c').forEach(function (c) {
+      U.tip(c, function () { return c.dataset.t + (/MLANA|HER2/.test(c.dataset.t) ? '<br><i>click to open its map</i>' : ''); });
+      var g = (c.dataset.t.match(/MLANA|HER2/) || [])[0];
+      if (g) { c.classList.add('link'); c.addEventListener('click', function () { if (window.MAPVIEW) window.MAPVIEW(g, c.dataset.t.split(',')[0]); }); }
+    });
     host.appendChild(h('div', { class: 'hm-key' }, 'PCC 0 <span class="ramp" style="background:linear-gradient(90deg,' + col(0) + ',' + col(.5) + ',' + col(1) + ')"></span> 1 &nbsp;&middot;&nbsp; coral outline = top score for that marker'));
   })();
 
-  /* ---------- Table 1 ---------- */
+
+  /* ---------- method figure: clickable stages ---------- */
   (function () {
-    var tb = $('res-body'); if (!tb) return;
-    var co = 'All';
-    U.seg($('res-ctl'), ['All'].concat(COHORTS), co, function (o) { co = o; paint(); }, 'Cohort');
-    function paint() {
-      var html = '';
-      COHORTS.filter(function (c) { return co === 'All' || c === co; }).forEach(function (c) {
-        ['PCC', 'MSE', 'MAE'].forEach(function (mt) {
-          var k = MET[mt], vals = T[c].map(function (r) { return r[k]; }), sorted = vals.slice().sort(function (a, b) { return mt === 'PCC' ? b - a : a - b; });
-          html += '<tr><td><b>' + c + '</b> <span class="note-sm">' + CNAME[c] + '</span></td><td>' + mt + (mt === 'PCC' ? ' &uarr;' : ' &darr;') + '</td>' + T[c].map(function (r, i) {
-            var v = r[k], cls = v === sorted[0] ? 'best' : v === sorted[1] ? 'sec' : '';
-            return '<td class="' + cls + (i === 5 ? ' ours' : '') + '">' + f3(v) + '<span class="sd">±' + r[k + 1].toFixed(2) + '</span></td>';
-          }).join('') + '</tr>';
-        });
-      });
-      tb.innerHTML = html;
+    var host = $('pipe'); if (!host) return;
+    var ST = [
+      ['Patch generation', 0, 15.4, 'Each spot on the H&amp;E slide gives one image patch and its coordinates <b>P</b>. During training, the measured expression <b>Y</b> of each spot is the target.', '<b>Y</b> &isin; &#8477;<sup>N&times;G</sup>, log(1 + x) counts'],
+      ['Spot features', 15.4, 27.8, 'Frozen UNI and CONCH encoders turn each patch into a feature vector <b>f</b><sub>i</sub> of dimension 1,536. The encoders are not fine-tuned.', '<b>f</b><sub>i</sub> = [UNI(patch<sub>i</sub>), CONCH(patch<sub>i</sub>)]'],
+      ['(a) ME descriptor', 27.8, 43.2, 'The descriptor <b>n</b><sub>i</sub> averages the features of spot <i>i</i> and its <i>k</i> = 6 nearest spots, so it describes the tissue around the spot rather than the spot alone.', '<b>n</b><sub>i</sub> = ( <b>f</b><sub>i</sub> + &Sigma;<sub>j&isin;N<sub>s</sub>(i)</sub> <b>f</b><sub>j</sub> ) / (k + 1)'],
+      ['(b) ME graph', 43.2, 58.1, 'Each spot links to the <i>k</i><sub>sim</sub> = 8 spots on the slide whose descriptors are closest, however far apart they are. Descriptor distances are encoded with radial basis functions.', 'N<sub>n</sub>(i) = 8 nearest spots to <b>n</b><sub>i</sub> in descriptor space'],
+      ['(c) ME-aware refinement', 58.1, 84.3, 'Four blocks each add attention over the 8 linked spots, biased by descriptor distance, and one pooled slide token shared by every spot, followed by a feed-forward layer.', '&alpha;<sub>ij</sub> = softmax<sub>j</sub>( q<sub>i</sub>&middot;k<sub>j</sub> / &radic;d + b(&phi;(D<sub>ij</sub>)) )<small>slide token <b>s</b> = &Sigma;<sub>i</sub> &beta;<sub>i</sub> z<sub>i</sub>, added to every spot</small>'],
+      ['Prediction and loss', 84.3, 100, 'A linear head predicts all genes for every spot. Training combines MSE with a gene-wise Pearson correlation term, so the model fits both magnitude and spatial pattern.', 'L = MSE(&#374;, Y) + &lambda;(1 &minus; mean<sub>v</sub> &rho;<sub>v</sub>), &lambda; = 1']
+    ];
+    var hot = $('pipe-hot'), panel = $('pipe-panel'), cur = 0, hs = [];
+    ST.forEach(function (st, i) {
+      var d = h('div', { class: 'hot', style: 'left:' + st[1] + '%;width:' + (st[2] - st[1]) + '%', title: st[0] });
+      d.addEventListener('click', function () { pick(i); });
+      hot.appendChild(d); hs.push(d);
+    });
+    var box = U.seg($('pipe-ctl'), ST.map(function (x) { return x[0]; }), ST[0][0], function (o) { ST.forEach(function (x, i) { if (x[0] === o) paint(i); }); }, 'Stage');
+    function pick(i) { box.querySelectorAll('button')[i].click(); }
+    function paint(i) {
+      cur = i;
+      hs.forEach(function (d, k) { d.classList.toggle('on', k === i); d.classList.toggle('dim', k !== i); });
+      panel.innerHTML = '<div><h4>' + (i + 1) + '. ' + ST[i][0] + '</h4><p>' + ST[i][3] + '</p></div><div class="eqn">' + ST[i][4] + '</div>';
     }
+    paint(0);
+    U.autocycle(host, [box], 4200);
+  })();
+
+  /* ---------- measured vs predicted wipe viewer ---------- */
+  (function () {
+    var host = $('mapview'); if (!host) return;
+    var R = { MLANA: { 'ST-Net': .84, 'Hist2ST': .87, 'BLEEP': .88, 'MERGE': .94, 'STEM': .19, 'MINT': .94 }, HER2: { 'ST-Net': .85, 'Hist2ST': .82, 'BLEEP': .79, 'MERGE': .87, 'STEM': .77, 'MINT': .90 } };
+    var F = { 'ST-Net': 'stnet', 'Hist2ST': 'hist2st', 'BLEEP': 'bleep', 'MERGE': 'merge', 'STEM': 'stem', 'MINT': 'mint' };
+    var gene = 'MLANA', meth = 'MINT', pos = .5;
+    var ctl = $('map-ctl');
+    var gbox = U.seg(ctl, ['MLANA', 'HER2'], gene, function (o) { gene = o; paint(); }, 'Marker');
+    var mbox = U.seg(ctl, METHODS, meth, function (o) { meth = o; paint(); }, 'Method');
+    var wipe = $('wipe'), a = $('wipe-a'), ai = $('wipe-ai'), b = $('wipe-b'), hd = $('wipe-h');
+    function place() { a.style.width = (pos * 100) + '%'; hd.style.left = (pos * 100) + '%'; ai.style.width = wipe.clientWidth + 'px'; }
+    function paint() {
+      var g = gene.toLowerCase();
+      wipe.style.maxWidth = gene === 'MLANA' ? '470px' : '760px';
+      ai.src = 'static/images/maps/' + g + '_measured.jpg';
+      b.src = 'static/images/maps/' + g + '_' + F[meth] + '.jpg';
+      $('wipe-r').textContent = (meth === 'MINT' ? 'MINT (ours)' : meth) + ' \u00b7 r = ' + R[gene][meth].toFixed(2) + ' \u00b7 ' + (gene === 'MLANA' ? 'melanoma' : 'breast');
+      place();
+    }
+    function drag(ev) { var r = wipe.getBoundingClientRect(); pos = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)); place(); }
+    var down = false;
+    wipe.addEventListener('pointerdown', function (ev) { down = true; wipe.setPointerCapture(ev.pointerId); drag(ev); });
+    wipe.addEventListener('pointermove', function (ev) { if (down) drag(ev); });
+    wipe.addEventListener('pointerup', function () { down = false; });
+    b.addEventListener('load', place); window.addEventListener('resize', place);
+    window.MAPVIEW = function (g, m) {
+      gbox.querySelectorAll('button')[g === 'MLANA' ? 0 : 1].click();
+      var mi = METHODS.indexOf(m.replace(' (ours)', '')); if (mi >= 0) mbox.querySelectorAll('button')[mi].click();
+      host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
     paint();
+    // gentle sweep while on screen until the reader touches it
+    var t = null, dir = 1;
+    U.autoplay(host, function () { if (!t) t = setInterval(function () { pos += dir * .006; if (pos > .85 || pos < .15) dir = -dir; place(); }, 30); }, function () { clearInterval(t); t = null; });
   })();
 })();

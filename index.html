@@ -47,6 +47,28 @@
     .abl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; max-width: 1000px; margin: 0 auto; }
     .abl-grid .chart-card { margin: 0; }
     .hm-wrap { overflow-x: auto; }
+    .pipe-fig { position: relative; margin: .4rem 0 .8rem; }
+    .pipe-fig img { display: block; width: 100%; }
+    .hot { position: absolute; top: 0; bottom: 0; cursor: pointer; border-radius: 10px; transition: background .3s, box-shadow .3s; }
+    .hot.dim { background: rgba(255,255,255,.72); }
+    .hot.on { box-shadow: inset 0 0 0 3px #E07B62; }
+    .hot:hover:not(.on) { background: rgba(255,255,255,.35); }
+    .pipe-panel { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 1rem; align-items: center; background: var(--tint); border-radius: 12px; padding: .9rem 1.1rem; min-height: 120px; }
+    .pipe-panel h4 { font-family: 'Google Sans', sans-serif; color: var(--navy); margin: 0 0 .3rem; font-size: 1.05rem; }
+    .pipe-panel p { margin: 0; font-size: .93rem; line-height: 1.55; color: #33414f; }
+    .pipe-panel .eqn { font-family: 'Noto Sans', serif; font-size: 1.05rem; color: var(--navy); text-align: center; background: #fff; border-radius: 10px; padding: .7rem; border: 1px solid var(--line); }
+    .pipe-panel .eqn small { display: block; font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+    @media (max-width: 700px) { .pipe-panel { grid-template-columns: 1fr; } }
+    .rqc .rq-head { margin-bottom: .4rem; }
+    .wipe { position: relative; max-width: 760px; margin: .4rem auto 0; user-select: none; touch-action: none; cursor: ew-resize; }
+    .wipe > img { display: block; width: 100%; }
+    .wipe-a { position: absolute; inset: 0; overflow: hidden; border-right: 0; }
+    .wipe-a img { display: block; max-width: none; }
+    .wipe-h { position: absolute; top: 0; bottom: 0; width: 3px; background: #E07B62; transform: translateX(-1.5px); }
+    .wipe-h span { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 34px; height: 34px; border-radius: 50%; background: #E07B62; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+    .wipe-l { position: absolute; top: .4rem; font-family: 'Google Sans', sans-serif; font-size: .8rem; font-weight: 700; background: rgba(11,37,69,.82); color: #fff; padding: .15rem .55rem; border-radius: 999px; }
+    .wipe-l.l { left: .4rem; } .wipe-l.r { right: .4rem; background: #E07B62; }
+    .hm .c.link { outline: 2px dashed var(--navy); outline-offset: 2px; }
     .eqs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1rem; max-width: 1000px; margin: 1.2rem auto 0; }
     .eqs .cc { text-align: center; }
     .eqs code { background: none; color: var(--navy); font-size: .98rem; }
@@ -59,14 +81,11 @@
   <div class="inner">
     <a class="brand" href="#top">MINT</a>
     <div class="links">
-      <a href="#tldr">TL;DR</a>
+      <a href="#demo">Idea</a>
       <a href="#abstract">Abstract</a>
-      <a href="#setup">Idea</a>
       <a href="#method">Method</a>
-      <a href="#explore">Explore</a>
-      <a href="#findings">Findings</a>
-      <a href="#markers">Markers</a>
       <a href="#results">Results</a>
+      <a href="#markers">Markers</a>
       <a href="#discussion">Limitations</a>
       <a href="#team">Team</a>
       <a href="#BibTeX">BibTeX</a>
@@ -119,50 +138,20 @@
       </div>
 
       <div class="stat-strip">
-        <div class="stat"><div class="num" data-to="4">4</div><div class="lbl">HEST-1k cohorts: breast, pancreas, prostate and skin cancer</div></div>
-        <div class="stat"><div class="num" data-to="123193">123,193</div><div class="lbl">spots on 32 slides</div></div>
-        <div class="stat"><div class="num">4 / 4</div><div class="lbl">cohorts with the highest PCC and lowest MSE and MAE</div></div>
-        <div class="stat"><div class="num">12 / 14</div><div class="lbl">cancer markers where MINT has the top PCC</div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- TL;DR -->
-<section class="section is-tint" id="tldr">
-  <div class="container reveal">
-    <div class="tldr-card">
-      <div class="hd"><i class="fas fa-lightbulb"></i> Central idea</div>
-      <div class="bd">
-        <p>Methods that predict gene expression from H&amp;E images refine each spot with information from other spots. They pick those spots by physical distance or by the appearance of a single patch, and both rules can mix tumor and stroma. We hypothesize that the tissue <em>around</em> a spot is a better rule for choosing which spots share information.</p>
-        <p class="key"><b class="k">TL;DR</b>MINT averages the features of each spot and its nearest spots, links spots whose averages match, and adds a whole-slide summary. On four HEST-1k cohorts, MINT has the highest PCC and the lowest MSE and MAE on the 50-gene panel against five baselines, and its predictions best recover the measured spatial domains.</p>
+        <div class="stat"><div class="num" data-to="4">4</div><div class="lbl">HEST-1k cohorts: breast, pancreas, prostate, skin</div></div>
+        <div class="stat"><div class="num" data-to="32">32</div><div class="lbl">slides</div></div>
+        <div class="stat"><div class="num" data-to="123193">123,193</div><div class="lbl">spots</div></div>
+        <div class="stat"><div class="num" data-to="5">5</div><div class="lbl">baselines with matched features and splits</div></div>
       </div>
     </div>
   </div>
 </section>
 
 <!-- Abstract -->
-<section class="section" id="abstract">
+<section class="section is-tint" id="abstract">
   <div class="container reveal">
     <div class="sec-head"><span class="sec-kicker">Paper</span><h2 class="title is-3">Abstract</h2></div>
     <div class="prose has-text-justified"><p>Spatial transcriptomics measures gene expression at specific locations, or spots, in a tissue sample. Because these measurements are costly, many methods predict gene expression from routine hematoxylin and eosin (H&amp;E) images and use information from other spots to refine each prediction. These methods construct neighborhoods using physical distance or the visual similarity of individual image patches. Both criteria can group spots from different tissue compartments, such as tumor and stroma. Using the tissue surrounding each spot to construct these neighborhoods remains underexplored. We propose MINT, a method that summarizes the tissue around each spot and connects spots with similar microenvironments, even when they are far apart on the slide. The model combines information from these neighbors with a whole-slide summary to predict gene expression. Across four HEST-1k cohorts, MINT outperforms five baselines on the 50-gene panel, with the highest mean Pearson correlation coefficient (PCC) and the lowest MAE and MSE.</p></div>
-  </div>
-</section>
-
-<!-- Setup / idea -->
-<section class="section is-tint" id="setup">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">The idea</span><h2 class="title is-3">Three rules for choosing neighbors</h2></div>
-    <p class="q-pill">A query spot at the invasive margin of a tumor nest. Which other spots should inform its prediction?</p>
-    <div class="sites">
-      <div class="site" style="--c:#7d8794;--k:#fff"><div class="n"><i class="fas fa-bullseye"></i></div><h3>Nearest in space</h3><p>The closest spots. At a margin, these include tumor core and stroma, so the neighborhood mixes compartments.</p></div>
-      <div class="site" style="--c:#cc3311;--k:#fff"><div class="n"><i class="fas fa-clone"></i></div><h3>Most similar patch</h3><p>The spots whose own patch looks most alike. A look-alike patch can come from a different compartment.</p></div>
-      <div class="site" style="--c:#155289;--k:#fff"><div class="n"><i class="fas fa-project-diagram"></i></div><h3>Similar surroundings (MINT)</h3><p>The spots whose local tissue matches, such as the margins of two distant tumor nests. Nearby stroma is left out.</p></div>
-    </div>
-    <div class="fig-card" style="margin-top:1.4rem">
-      <img class="zoomable" src="static/images/teaser.jpg" alt="Neighborhood construction: spatial kNN and patch retrieval mix compartments, while MINT links similar margins across tumor nests" loading="lazy">
-      <p class="description"><b>Neighborhood construction.</b> (a) Distance or patch similarity links margin spot <i>i</i> to tumor core or stroma. (b) MINT averages local features and links similar margins <i>i</i> and <i>j</i> across tumor nests and leaves out stromal spot <i>s</i>.</p>
-    </div>
   </div>
 </section>
 
@@ -170,141 +159,83 @@
 <section class="section" id="method">
   <div class="container reveal">
     <div class="sec-head"><span class="sec-kicker">Method</span><h2 class="title is-3">From H&amp;E patches to gene expression</h2></div>
-    <div class="contrib" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
-      <div class="cc"><span class="id">Step 1</span><h3>Describe the surroundings</h3><p>Each spot has frozen UNI and CONCH features. Its descriptor is the mean of its own features and those of its <i>k</i> = 6 nearest spots.</p></div>
-      <div class="cc"><span class="id">Step 2</span><h3>Link similar descriptors</h3><p>Each spot links to the <i>k</i><sub>sim</sub> = 8 spots on the slide with the closest descriptors, however far apart they are.</p></div>
-      <div class="cc"><span class="id">Step 3</span><h3>Attend and pool</h3><p>Four blocks combine attention over the linked spots, with a learned bias from descriptor distance, and a pooled whole-slide token.</p></div>
-      <div class="cc"><span class="id">Step 4</span><h3>Predict</h3><p>A linear head predicts all genes. Training uses MSE plus a gene-wise Pearson correlation term (&lambda; = 1).</p></div>
-    </div>
-    <div class="fig-card" style="margin-top:1.4rem">
-      <img class="zoomable" src="static/images/overview.jpg" alt="MINT overview: patch features, microenvironment descriptor, microenvironment graph, refinement blocks and linear head" loading="lazy">
-      <p class="description"><b>MINT overview.</b> (a) Local averages describe the surrounding tissue. (b) MINT links spots with similar surroundings. (c) <i>L</i> blocks combine neighbor attention and a slide token before a linear prediction. Dashed lines show training-only supervision.</p>
-    </div>
-    <div class="eqs">
-      <div class="cc"><span class="id">Descriptor</span><p><code>n<sub>i</sub> = ( f<sub>i</sub> + &Sigma;<sub>j &isin; N<sub>s</sub>(i)</sub> f<sub>j</sub> ) / (k + 1)</code></p></div>
-      <div class="cc"><span class="id">Objective</span><p><code>L = MSE(&#374;, Y) + &lambda; (1 &minus; mean<sub>v</sub> &rho;<sub>v</sub>)</code></p></div>
-    </div>
-  </div>
-</section>
-
-<!-- Explore -->
-<section class="section is-tint" id="explore">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Interactive</span><h2 class="title is-3">Within-organ prediction, cohort by cohort</h2></div>
-    <div class="chart-card">
-      <h3 class="ch-title">Six methods on four cohorts, 50-gene panel</h3>
-      <p class="ch-sub">Mean over three seeds, with &plusmn;SD whiskers. Switch the metric and hover any bar for all three numbers.</p>
-      <div id="chart-main"></div>
-    </div>
-    <div class="takeaway"><span class="icon"><i class="fas fa-lightbulb"></i></span><span>The coral bar is the longest for PCC and the shortest for MSE and MAE on every cohort. The largest PCC gain is on prostate (PRAD), 0.402 against 0.352 for MERGE.</span></div>
-  </div>
-</section>
-
-<!-- Findings -->
-<section class="section" id="findings">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Results</span><h2 class="title is-3">Four questions, four answers</h2></div>
-    <div class="rq-grid">
-      <div class="rq">
-        <div class="rq-head"><span class="rq-id">RQ1</span><span class="rq-topic">Accuracy</span><span class="ans yes">Yes</span></div>
-        <h3>Does MINT improve spatial gene expression prediction?</h3>
-        <div class="big"><span class="v">0.352 &rarr; 0.402</span><span class="cap">PCC on PRAD, best baseline (MERGE) &rarr; MINT</span></div>
-        <p>MINT has the highest PCC and the lowest MSE and MAE on all four cohorts. On SKCM, MINT also lowers MSE from 1.546 to 1.260 and MAE from 0.923 to 0.817 relative to BLEEP.</p>
-        <div class="chips"><span class="chip">IDC 0.585 vs 0.551</span><span class="chip">PAAD 0.453 vs 0.412</span><span class="chip">SKCM 0.694 vs 0.661</span></div>
-      </div>
-      <div class="rq">
-        <div class="rq-head"><span class="rq-id">RQ2</span><span class="rq-topic">Ablations</span><span class="ans mid">Each part adds</span></div>
-        <h3>Which design choices contribute to accuracy?</h3>
-        <div class="big"><span class="v">0.571 &rarr; 0.585</span><span class="cap">IDC PCC without &rarr; with the slide token</span></div>
-        <p>On IDC, the slide token gives the largest gain. Combining UNI and CONCH beats either encoder alone, and the correlation term helps over MSE alone. The neighborhood rules differ by at most 0.007.</p>
-        <div class="chips"><span class="chip">UNI+CONCH 0.585, UNI 0.578, CONCH 0.545</span><span class="chip">&lambda; = 0: 0.578</span></div>
-      </div>
-      <div class="rq">
-        <div class="rq-head"><span class="rq-id">RQ3</span><span class="rq-topic">Unseen organs</span><span class="ans yes">3 of 4</span></div>
-        <h3>How well does MINT transfer to an organ it never saw?</h3>
-        <div class="big"><span class="v">0.457 &rarr; 0.501</span><span class="cap">held-out IDC PCC, BLEEP &rarr; MINT</span></div>
-        <p>Trained on three organs and tested on the fourth, MINT has the highest mean PCC on IDC, PAAD and SKCM. Transfer to prostate is weak for every method, and ST-Net leads there (0.081 vs 0.063).</p>
-        <div class="chips"><span class="chip">PAAD 0.501 vs 0.478</span><span class="chip">SKCM 0.724 vs 0.717</span></div>
-      </div>
-      <div class="rq">
-        <div class="rq-head"><span class="rq-id">RQ4</span><span class="rq-topic">Tissue structure</span><span class="ans yes">Yes</span></div>
-        <h3>Do the predictions recover the measured spatial domains?</h3>
-        <div class="minis">
-          <div class="mini"><div class="v">0.205</div><div class="l">MINT mean ARI, highest of six methods</div></div>
-          <div class="mini"><div class="v">0.269</div><div class="l">MINT mean NMI, highest of six methods</div></div>
-          <div class="mini"><div class="v">32</div><div class="l">held-out slides, six domains each</div></div>
-        </div>
-        <p>Clustering predicted expression into six domains gives the grouping closest to clustering measured expression. MERGE is second on both scores (ARI 0.195, NMI 0.258).</p>
-      </div>
-    </div>
-
-    <div class="abl-grid" style="margin-top:1.6rem">
-      <div class="chart-card" id="abl-a"></div>
-      <div class="chart-card" id="abl-b"></div>
-      <div class="chart-card" id="abl-c"></div>
-      <div class="chart-card" id="abl-d"></div>
-    </div>
-    <p class="note-sm" style="text-align:center;margin-top:.6rem">IDC ablations on the 50-gene panel, mean PCC over three seeds. Coral marks the default MINT model.</p>
-
-    <div class="chart-grid" style="margin-top:1.4rem">
-      <div class="chart-card">
-        <h3 class="ch-title">RQ3: leave-one-organ-out PCC</h3>
-        <p class="ch-sub">Line = mean, box = &plusmn;SE, whisker = &plusmn;SD over three seeds. Pick the held-out organ.</p>
-        <div id="chart-loo"></div>
-      </div>
-      <div class="chart-card" id="chart-dom"></div>
-    </div>
-  </div>
-</section>
-
-<!-- Markers -->
-<section class="section is-tint" id="markers">
-  <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Case study</span><h2 class="title is-3">Cancer markers in melanoma and breast cancer</h2></div>
-    <div class="chart-card">
-      <h3 class="ch-title">Per-marker PCC on the 200-gene panel</h3>
-      <p class="ch-sub">Mean over folds and three seeds. MINT has the top score on 12 of 14 markers. ST-Net leads on the hormone receptors ER and PR.</p>
-      <div class="hm-wrap" id="heat"></div>
-    </div>
-    <div class="fig-card" style="margin-top:1.4rem">
-      <img class="zoomable" src="static/images/spatial.jpg" alt="Measured and predicted MLANA (melanoma) and HER2 (breast) maps for six methods" loading="lazy">
-      <p class="description"><b>Held-out slides.</b> Measured MLANA (melanoma, top) and HER2 (breast, bottom) next to each method's prediction, with Pearson <i>r</i> to the measured map. MINT reaches <i>r</i> = 0.94 on melanoma, on par with MERGE, and <i>r</i> = 0.90 on breast, the highest of all methods.</p>
+    <div class="chart-card" id="pipe">
+      <p class="ch-sub">Click a stage in the figure or in the bar below to see what it computes.</p>
+      <div class="ctl" id="pipe-ctl"></div>
+      <div class="pipe-fig"><img src="static/images/overview.jpg" alt="MINT overview figure" id="pipe-img"><div id="pipe-hot"></div></div>
+      <div class="pipe-panel" id="pipe-panel"></div>
     </div>
   </div>
 </section>
 
 <!-- Results -->
-<section class="section" id="results">
+<section class="section is-tint" id="results">
   <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Table 1</span><h2 class="title is-3">Main results</h2></div>
-    <div class="res-wrap">
-      <div class="ctl" id="res-ctl"></div>
-      <div class="table-container">
-        <table id="res-table" class="table is-fullwidth is-narrow is-hoverable res">
-          <thead><tr><th>Cohort</th><th>Metric</th><th>ST-Net</th><th>Hist2ST</th><th>BLEEP</th><th>MERGE</th><th>STEM</th><th>MINT (ours)</th></tr></thead>
-          <tbody id="res-body"></tbody>
-        </table>
+    <div class="sec-head"><span class="sec-kicker">Results</span><h2 class="title is-3">Four questions</h2></div>
+
+    <div class="chart-card rqc" id="rq1">
+      <div class="rq-head"><span class="rq-id">RQ1</span><span class="rq-topic">Within-organ accuracy</span><span class="ans yes">Best on 4 / 4 cohorts</span></div>
+      <h3 class="ch-title">Does MINT improve spatial gene expression prediction?</h3>
+      <p class="ch-sub">50 most variable genes, mean over three seeds with &plusmn;SD whiskers. MINT has the highest PCC and the lowest MSE and MAE on every cohort. Switch the metric or hover a bar.</p>
+      <div id="chart-main"></div>
+    </div>
+
+    <div class="chart-grid two" style="margin-top:1.2rem">
+      <div class="chart-card rqc">
+        <div class="rq-head"><span class="rq-id">RQ2</span><span class="rq-topic">Ablations on IDC</span></div>
+        <h3 class="ch-title">Which design choices matter?</h3>
+        <p class="ch-sub">One design choice changes per panel. The slide token gives the largest gain (0.571 to 0.585); neighbor rules differ by at most 0.007.</p>
+        <div id="chart-abl"></div>
       </div>
-      <p class="table-legend">HVG@50, mean &plusmn; SD over three seeds. Bold marks the best and underline the second-best value in each row. All methods share UNI+CONCH features, gene panels, slide-level splits, training budgets and model selection. The paper's appendix also reports 100- and 150-gene panels and two other 50-gene panels.</p>
+      <div class="chart-card rqc">
+        <div class="rq-head"><span class="rq-id">RQ3</span><span class="rq-topic">Unseen organs</span><span class="ans yes">Best on 3 / 4</span></div>
+        <h3 class="ch-title">Does MINT transfer to an organ it never saw?</h3>
+        <p class="ch-sub">Train on three organs, test on the fourth. Line = mean, box = &plusmn;SE, whisker = &plusmn;SD. On prostate every method transfers poorly.</p>
+        <div id="chart-loo"></div>
+      </div>
+    </div>
+
+    <div class="chart-card rqc" style="margin-top:1.2rem">
+      <div class="rq-head"><span class="rq-id">RQ4</span><span class="rq-topic">Tissue structure</span><span class="ans yes">Best ARI and NMI</span></div>
+      <h3 class="ch-title">Do the predictions recover the measured spatial domains?</h3>
+      <p class="ch-sub">Spots on 32 held-out slides are clustered into six domains from measured and from predicted expression. Mean &plusmn; SE agreement.</p>
+      <div id="chart-dom"></div>
     </div>
   </div>
 </section>
 
-<!-- Discussion -->
+<!-- Markers -->
+<section class="section" id="markers">
+  <div class="container reveal">
+    <div class="sec-head"><span class="sec-kicker">Case study</span><h2 class="title is-3">Cancer markers in melanoma and breast cancer</h2></div>
+    <div class="chart-card">
+      <h3 class="ch-title">Per-marker PCC on the 200-gene panel</h3>
+      <p class="ch-sub">Mean over folds and three seeds. Coral outline = top score for that marker. ST-Net leads on ER and PR. Click MLANA or HER2 to open its map below.</p>
+      <div class="hm-wrap" id="heat"></div>
+    </div>
+    <div class="chart-card" id="mapview" style="margin-top:1.2rem">
+      <h3 class="ch-title">Measured versus predicted expression on a held-out slide</h3>
+      <p class="ch-sub">Drag the handle to wipe between the measured map (left of the handle) and a method's prediction (right). Each map has its own color scale.</p>
+      <div class="ctl" id="map-ctl"></div>
+      <div class="wipe" id="wipe">
+        <img id="wipe-b" alt="Predicted expression map">
+        <div class="wipe-a" id="wipe-a"><img id="wipe-ai" alt="Measured expression map"></div>
+        <div class="wipe-h" id="wipe-h"><span><i class="fas fa-arrows-alt-h"></i></span></div>
+        <span class="wipe-l l">Measured</span><span class="wipe-l r" id="wipe-r"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Limitations -->
 <section class="section is-tint" id="discussion">
   <div class="container reveal">
-    <div class="sec-head"><span class="sec-kicker">Discussion</span><h2 class="title is-3">Scope and limitations</h2></div>
-    <div class="disc">
+    <div class="sec-head"><span class="sec-kicker">Scope</span><h2 class="title is-3">Limitations</h2></div>
+    <div class="disc" style="grid-template-columns:1fr;max-width:820px;margin:0 auto">
       <div class="box">
-        <h4><span class="icon"><i class="fas fa-microscope"></i></span>What the results show</h4>
-        <p style="font-size:.92rem;line-height:1.6">The tissue around each spot is a useful signal for deciding which spots should inform each other. With eight neighbors per spot, the microenvironment and spatial graphs both exceed random selection and give similar mean PCC, so making the signal robust across organs is the next step.</p>
-      </div>
-      <div class="box">
-        <h4><span class="icon"><i class="fas fa-exclamation-triangle"></i></span>Limitations</h4>
         <ul>
           <li>Splits hold out whole slides. Patient identifiers were not available, so the results measure generalization to held-out slides, not held-out patients.</li>
-          <li>A mean descriptor can give different tissue arrangements the same average.</li>
-          <li>Retrieved neighbors were not checked against independent tissue annotations.</li>
+          <li>A mean descriptor can give different tissue arrangements the same average, and retrieved neighbors were not checked against independent tissue annotations.</li>
           <li>Conclusions are limited to the selected gene panels, and clinical use needs separate validation.</li>
         </ul>
       </div>
