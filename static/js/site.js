@@ -48,26 +48,31 @@
     });
     var RULES = { 'Nearest in space': 'knn', 'Most similar patch': 'patch', 'MINT': 'mint' };
     var rule = 'MINT', q = null;
-    P.forEach(function (p, i) { if (q == null && p.t === 1 && p.x < 4) q = i; });
     var cache = {};
     function nbrs(i, rl) {
       var key = rl + i; if (cache[key]) return cache[key];
       var out = rl === 'knn' ? P[i].sp : rl === 'patch' ? nearest(i, function (a, b) { return d2(a.a, b.a); }, K) : nearest(i, function (a, b) { return d2(a.n, b.n); }, K);
       return (cache[key] = out);
     }
+    var bestN = -1;
+    P.forEach(function (p, i) {
+      if (p.t !== 1 || p.x > 10) return;
+      var n = nbrs(i, 'mint').filter(function (j) { return P[j].t === 1; }).length * 10 + nbrs(i, 'mint').filter(function (j) { return P[j].t === 1 && P[j].x > 12; }).length;
+      if (n > bestN) { bestN = n; q = i; }
+    });
     var ctl = $('demo-ctl');
     var box = U.seg(ctl, Object.keys(RULES), rule, function (o) { rule = o; paint(); }, 'Neighbor rule');
     var plot = $('tissue');
     var redraw = U.responsive(plot, draw);
-    var svg, edges, ring, R, S;
+    var svg, edges, ring, wins, R, S;
     function draw(W) {
       plot.innerHTML = '';
       S = W / (COLS + .8); R = S * .4;
       var H = (ROWS - 1) * .866 * S + S * 1.1;
       svg = s('svg', { class: 'ch', width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Tissue spots colored by compartment; click a spot to see its neighbors' });
       svg.appendChild(s('rect', { x: 0, y: 0, width: W, height: H, rx: 12, fill: '#fbf3f6' }));
-      edges = s('g'); var dots = s('g'); ring = s('g');
-      svg.appendChild(edges); svg.appendChild(dots); svg.appendChild(ring);
+      wins = s('g'); edges = s('g'); var dots = s('g'); ring = s('g');
+      svg.appendChild(wins); svg.appendChild(edges); svg.appendChild(dots); svg.appendChild(ring);
       P.forEach(function (p, i) {
         p.px = S * .7 + p.x * S; p.py = S * .55 + p.y * S;
         var c = s('circle', { cx: p.px, cy: p.py, r: R, fill: TCOL[p.t], stroke: '#fff', 'stroke-width': 1, style: 'cursor:pointer' });
@@ -80,9 +85,18 @@
     function paint() {
       if (!svg) return;
       var rl = RULES[rule], nb = nbrs(q, rl), p = P[q];
-      edges.innerHTML = ''; ring.innerHTML = '';
+      edges.innerHTML = ''; ring.innerHTML = ''; wins.innerHTML = '';
       var col = rl === 'mint' ? '#155289' : '#3b4655';
-      if (rl === 'mint') p.sp.slice(0, KDESC).concat([q]).forEach(function (j) { ring.appendChild(s('circle', { cx: P[j].px, cy: P[j].py, r: R * 1.25, fill: 'rgba(54,163,255,.18)', stroke: 'none' })); });
+      // MINT compares windows: the query's window and every linked spot's window (spot + its 6 nearest)
+      function win(c, main) {
+        var w = P[c].sp.slice(0, KDESC).concat([c]), rad = 0;
+        w.forEach(function (j) {
+          rad = Math.max(rad, Math.hypot(P[j].px - P[c].px, P[j].py - P[c].py));
+          wins.appendChild(s('circle', { cx: P[j].px, cy: P[j].py, r: R * 1.3, fill: main ? 'rgba(21,82,137,.30)' : 'rgba(54,163,255,.22)' }));
+        });
+        wins.appendChild(s('circle', { cx: P[c].px, cy: P[c].py, r: rad + R * 1.45, fill: main ? 'rgba(21,82,137,.08)' : 'rgba(54,163,255,.06)', stroke: '#155289', 'stroke-width': main ? 1.8 : 1.2, 'stroke-dasharray': '4 3' }));
+      }
+      if (rl === 'mint') { nb.forEach(function (j) { win(j, false); }); win(q, true); }
       nb.forEach(function (j) {
         var a = P[j], mx = (p.px + a.px) / 2, my = (p.py + a.py) / 2 - Math.hypot(a.px - p.px, a.py - p.py) * (rl === 'knn' ? 0 : .18);
         edges.appendChild(s('path', { d: 'M' + p.px + ' ' + p.py + ' Q' + mx + ' ' + my + ' ' + a.px + ' ' + a.py, fill: 'none', stroke: col, 'stroke-width': rl === 'mint' ? 2.2 : 1.6, 'stroke-dasharray': rl === 'patch' ? '5 4' : '', opacity: .85 }));
@@ -93,7 +107,7 @@
       var far = nb.filter(function (j) { return Math.hypot(P[j].x - p.x, P[j].y - p.y) > 3; }).length;
       $('m-same').style.width = (same / K * 100) + '%'; $('m-same-v').textContent = same + ' / ' + K;
       $('m-far').style.width = (far / K * 100) + '%'; $('m-far-v').textContent = far + ' / ' + K;
-      var note = { knn: 'Spatial kNN takes the 8 closest spots. At a boundary, that mixes compartments.', patch: 'Patch retrieval takes the 8 spots whose own patch looks most alike. Look-alike patches can come from another compartment.', mint: 'MINT averages each spot with its 6 nearest spots (blue halo) and links the 8 spots whose averages match, wherever they are on the slide.' }[rl];
+      var note = { knn: 'Spatial kNN takes the 8 closest spots. At a boundary, that mixes compartments.', patch: 'Patch retrieval takes the 8 spots whose own patch looks most alike. Look-alike patches can come from another compartment.', mint: 'MINT describes each spot by its window, the spot plus its 6 nearest spots (dashed circles). It links the 8 spots whose windows hold the most similar tissue mix to the query window, wherever they are on the slide.' }[rl];
       $('demo-note').innerHTML = 'Query spot: <b>' + TYPES[p.t] + '</b>. ' + note + ' Red rings mark neighbors from a different compartment.';
     }
     function star(cx, cy, ro, ri) { var d = ''; for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? ri : ro; d += (k ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; }
