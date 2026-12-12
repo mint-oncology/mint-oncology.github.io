@@ -1,4 +1,4 @@
-/* MINT project page: interactive pieces. Every number comes from the MIDL 2027 submission
+/* MINT project page: interactive pieces. Every number comes from the paper
    (Table 1, Figures 3-6 and the case-study heatmap). */
 (function () {
   'use strict';
